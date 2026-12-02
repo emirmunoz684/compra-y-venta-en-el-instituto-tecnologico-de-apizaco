@@ -1,0 +1,800 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MercadoYa | Compra y Vende de Todo en Tu Ciudad y País</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eff6ff',
+                            100: '#dbeafe',
+                            200: '#bfdbfe',
+                            300: '#93c5fd',
+                            400: '#60a5fa',
+                            500: '#3b82f6',
+                            600: '#2563eb',
+                            700: '#1d4ed8',
+                            800: '#1e40af',
+                            900: '#1e3a8a',
+                        },
+                        amberbrand: {
+                            400: '#fbbf24',
+                            500: '#f59e0b',
+                            600: '#d97706',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+    <!-- Estilos Personalizados -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body class="bg-slate-50 text-slate-900 flex flex-col min-h-screen">
+
+    <!-- Barra Superior de Avisos -->
+    <div class="bg-slate-900 text-slate-200 text-xs py-2 px-4 sm:px-8 border-b border-slate-800">
+        <div class="max-w-7xl mx-auto flex flex-col sm:flex-row justify-between items-center gap-2">
+            <div class="flex items-center gap-2">
+                <span class="bg-amber-400 text-slate-950 font-extrabold px-1.5 py-0.5 rounded text-[10px] uppercase tracking-wider">Nuevo</span>
+                <span class="text-slate-300 font-medium">¡Publica tus artículos gratis y sin comisiones! Compra y vende directo.</span>
+            </div>
+            <div class="flex items-center gap-4 text-slate-400 text-[11px]">
+                <span class="flex items-center gap-1"><i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> Compras Seguras</span>
+                <span>•</span>
+                <span class="flex items-center gap-1"><i data-lucide="map-pin" class="w-3.5 h-3.5 text-blue-400"></i> Todo México</span>
+                <span>•</span>
+                <button onclick="app.resetDemoData()" class="hover:text-amber-400 transition" title="Restablecer datos demo del Marketplace">
+                    Restablecer Demo
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Encabezado Principal Sticky -->
+    <header class="sticky top-0 z-40 glass-header border-b border-slate-200/90 shadow-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between gap-3 sm:gap-6">
+            
+            <!-- Logo de la Plataforma -->
+            <a href="javascript:void(0)" onclick="app.switchView('catalog'); app.setCategory('all');" class="flex items-center gap-2.5 group flex-shrink-0">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-tr from-blue-600 via-indigo-600 to-blue-500 text-white flex items-center justify-center shadow-md shadow-blue-500/25 group-hover:scale-105 transition-transform">
+                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 flex items-center gap-1">
+                        Mercado<span class="text-blue-600">Ya</span>
+                        <span class="text-[10px] font-bold px-1.5 py-0.5 bg-blue-100 text-blue-800 rounded-md">Marketplace</span>
+                    </h1>
+                    <p class="text-[11px] text-slate-500 hidden sm:block font-medium">Compra y vende lo que quieras</p>
+                </div>
+            </a>
+
+            <!-- Barra de Búsqueda Global -->
+            <div class="flex-1 max-w-2xl hidden md:flex items-center bg-white border border-slate-200 rounded-2xl p-1 shadow-sm focus-within:ring-2 focus-within:ring-blue-500/40 focus-within:border-blue-500 transition-all">
+                <select id="nav-category-select" class="text-xs font-semibold text-slate-600 bg-slate-50 border-r border-slate-200 px-3 py-2 rounded-l-xl focus:outline-none cursor-pointer">
+                    <!-- Se llena en JS -->
+                </select>
+                <div class="flex-1 flex items-center px-3">
+                    <i data-lucide="search" class="w-4 h-4 text-slate-400 mr-2 flex-shrink-0"></i>
+                    <input type="text" id="global-search-input" placeholder="Buscar productos, marcas, autos, tecnología..." class="w-full text-xs sm:text-sm text-slate-800 bg-transparent focus:outline-none placeholder-slate-400">
+                </div>
+            </div>
+
+            <!-- Botones de Acción (Vender, Favoritos, Publicaciones, Carrito) -->
+            <div class="flex items-center gap-2 sm:gap-3 flex-shrink-0">
+                
+                <!-- BOTÓN PRINCIPAL: + VENDER -->
+                <button onclick="app.openPublishModal()" class="flex items-center gap-2 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-xs sm:text-sm px-4 py-2.5 rounded-2xl shadow-md shadow-blue-500/20 hover:scale-[1.02] active:scale-[0.98] transition-all">
+                    <i data-lucide="plus-circle" class="w-4 h-4 text-blue-200"></i>
+                    <span>¡Vender!</span>
+                </button>
+
+                <!-- Pestaña Mis Publicaciones -->
+                <button id="tab-btn-my-listings" onclick="app.switchView('my-listings')" class="view-tab-btn relative hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all" title="Mis artículos publicados">
+                    <i data-lucide="tag" class="w-4 h-4 text-slate-500"></i>
+                    <span>Mis Ventas</span>
+                    <span id="my-listings-badge" class="hidden bg-blue-600 text-white text-[10px] font-bold px-1.5 py-0.2 rounded-full min-w-[16px] text-center">0</span>
+                </button>
+
+                <!-- Pestaña Mis Compras -->
+                <button id="tab-btn-my-orders" onclick="app.switchView('my-orders')" class="view-tab-btn relative hidden lg:flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold text-slate-700 hover:bg-slate-100 transition-all" title="Mis compras y tickets">
+                    <i data-lucide="receipt" class="w-4 h-4 text-slate-500"></i>
+                    <span>Mis Compras</span>
+                </button>
+
+                <!-- Favoritos -->
+                <button onclick="app.openFavoritesModal()" class="relative p-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-rose-500 hover:border-rose-200 transition-all shadow-xs" title="Lista de Deseos">
+                    <i data-lucide="heart" class="w-5 h-5"></i>
+                    <span id="fav-badge" class="hidden absolute -top-1.5 -right-1.5 bg-rose-500 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[18px] text-center shadow">0</span>
+                </button>
+
+                <!-- Carrito -->
+                <button onclick="app.openCart(true)" class="relative p-2.5 rounded-2xl bg-white border border-slate-200 text-slate-700 hover:text-blue-600 hover:border-blue-200 transition-all shadow-xs" title="Carrito de Compras">
+                    <i data-lucide="shopping-cart" class="w-5 h-5"></i>
+                    <span id="cart-badge" class="hidden absolute -top-1.5 -right-1.5 bg-blue-600 text-white text-[10px] font-black px-1.5 py-0.2 rounded-full min-w-[18px] text-center shadow">0</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Barra Móvil de Búsqueda -->
+        <div class="px-4 pb-3 md:hidden">
+            <div class="flex items-center bg-white border border-slate-200 rounded-xl p-2 shadow-xs">
+                <i data-lucide="search" class="w-4 h-4 text-slate-400 mr-2"></i>
+                <input type="text" oninput="app.searchQuery = this.value; app.renderProducts();" placeholder="Buscar en MercadoYa..." class="w-full text-xs text-slate-800 bg-transparent focus:outline-none">
+            </div>
+        </div>
+    </header>
+
+    <!-- Navegación por Pestañas Rápidas (Catálogo, Mis Ventas, Mis Compras) -->
+    <div class="bg-white border-b border-slate-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between py-2 text-xs font-semibold overflow-x-auto gap-3">
+            <div class="flex items-center gap-1">
+                <button id="tab-btn-catalog" onclick="app.switchView('catalog')" class="view-tab-btn active px-3.5 py-1.5 rounded-lg bg-blue-600 text-white flex items-center gap-1.5 transition">
+                    <i data-lucide="store" class="w-3.5 h-3.5"></i>
+                    Explorar Marketplace
+                </button>
+                <button onclick="app.switchView('my-listings')" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
+                    <i data-lucide="tag" class="w-3.5 h-3.5"></i>
+                    Mis Publicaciones
+                </button>
+                <button onclick="app.switchView('my-orders')" class="view-tab-btn px-3.5 py-1.5 rounded-lg text-slate-600 hover:bg-slate-100 flex items-center gap-1.5 transition">
+                    <i data-lucide="receipt" class="w-3.5 h-3.5"></i>
+                    Mis Compras Realizadas
+                </button>
+            </div>
+            <div class="hidden sm:flex items-center gap-3 text-slate-400 text-[11px]">
+                <span class="flex items-center gap-1 text-emerald-600 font-bold"><i data-lucide="check" class="w-3 h-3"></i> 100% Sin intermediarios abusivos</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- VISTA 1: CATÁLOGO Y MARKETPLACE PRINCIPAL -->
+    <!-- ======================================================== -->
+    <main id="catalog-view-section" class="flex-1">
+        
+        <!-- Hero Banner Promocional -->
+        <section class="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-900 text-white py-10 px-4 sm:px-8 relative overflow-hidden">
+            <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#fff_1px,transparent_1px)] [background-size:16px_16px]"></div>
+            <div class="max-w-7xl mx-auto relative z-10 flex flex-col md:flex-row items-center justify-between gap-6">
+                <div class="max-w-xl text-center md:text-left">
+                    <span class="inline-flex items-center gap-1.5 bg-blue-500/30 text-blue-200 text-xs font-bold px-3 py-1 rounded-full mb-3 backdrop-blur-xs border border-blue-400/20">
+                        <i data-lucide="zap" class="w-3.5 h-3.5 text-amber-300"></i>
+                        Compra y Venta Directa en Comunidad
+                    </span>
+                    <h2 class="text-2xl sm:text-4xl font-black tracking-tight leading-tight">
+                        ¿Tienes algo que ya no usas? <br class="hidden sm:inline">
+                        <span class="text-amber-300">¡Véndelo hoy mismo!</span>
+                    </h2>
+                    <p class="text-sm text-blue-100 mt-2 font-medium">
+                        Publica en 1 minuto, acuerda entregas y recibe pagos directamente. O encuentra miles de ofertas con precios que no verás en tiendas departamentales.
+                    </p>
+                    <div class="flex flex-wrap gap-3 mt-5 justify-center md:justify-start">
+                        <button onclick="app.openPublishModal()" class="bg-amber-400 hover:bg-amber-500 text-slate-950 font-extrabold text-xs sm:text-sm px-5 py-3 rounded-xl shadow-lg transition-all flex items-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            Publicar un Artículo Ahora
+                        </button>
+                        <a href="#marketplace-anchor" class="bg-white/10 hover:bg-white/20 text-white font-bold text-xs sm:text-sm px-5 py-3 rounded-xl backdrop-blur-xs border border-white/20 transition-all flex items-center gap-2">
+                            <i data-lucide="search" class="w-4 h-4"></i>
+                            Ver Ofertas Disponibles
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Tarjeta Destacada Flotante -->
+                <div class="hidden lg:flex items-center gap-4 bg-white/10 backdrop-blur-md p-4 rounded-3xl border border-white/20 text-white max-w-sm">
+                    <div class="w-12 h-12 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center font-black text-xl flex-shrink-0 shadow-md">
+                        <i data-lucide="sparkles" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                        <h4 class="text-sm font-bold">Trato Directo & WhatsApp</h4>
+                        <p class="text-xs text-blue-200 mt-0.5">Contacta directo al vendedor, negocia el precio y acuerda el punto de encuentro con confianza.</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Barra de Categorías Desplazable -->
+        <section id="marketplace-anchor" class="bg-white border-b border-slate-200 py-3 sticky top-20 z-30 shadow-xs">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+                <div id="category-chips-container" class="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
+                    <!-- Chips renderizados dinámicamente con JS -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Contenedor Principal: Filtros Laterales + Grilla de Productos -->
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
+                
+                <!-- Barra Lateral de Filtros (Desktop) -->
+                <aside class="bg-white p-5 rounded-2xl border border-slate-200/90 shadow-xs space-y-6 lg:sticky lg:top-36">
+                    <div class="flex items-center justify-between pb-3 border-b border-slate-100">
+                        <h3 class="font-extrabold text-sm text-slate-900 flex items-center gap-2">
+                            <i data-lucide="sliders-horizontal" class="w-4 h-4 text-blue-600"></i>
+                            Filtrar Artículos
+                        </h3>
+                        <button onclick="app.setCategory('all'); document.getElementById('filter-condition-select').value='all'; document.getElementById('filter-min-price').value=''; document.getElementById('filter-max-price').value=''; document.getElementById('filter-free-shipping').checked=false; app.filterCondition='all'; app.filterMinPrice=null; app.filterMaxPrice=null; app.filterFreeShipping=false; app.renderProducts();" class="text-xs text-blue-600 hover:underline font-bold">
+                            Limpiar
+                        </button>
+                    </div>
+
+                    <!-- Condición / Estado -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-2 uppercase tracking-wider">Estado del Producto</label>
+                        <select id="filter-condition-select" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="all">Cualquier condición</option>
+                            <option value="nuevo">Nuevo Sellado</option>
+                            <option value="como-nuevo">Semi-nuevo / Como Nuevo</option>
+                            <option value="usado-bueno">Usado - Buen Estado</option>
+                            <option value="usado-aceptable">Usado - Aceptable</option>
+                        </select>
+                    </div>
+
+                    <!-- Rango de Precios -->
+                    <div>
+                        <label class="text-xs font-bold text-slate-700 block mb-2 uppercase tracking-wider">Rango de Precio ($)</label>
+                        <div class="flex items-center gap-2 mb-2">
+                            <input type="number" id="filter-min-price" placeholder="Mínimo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <span class="text-slate-400">-</span>
+                            <input type="number" id="filter-max-price" placeholder="Máximo" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        <button id="btn-apply-price-filter" class="w-full bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold py-2 rounded-xl transition">
+                            Aplicar Rango
+                        </button>
+                    </div>
+
+                    <!-- Opciones de Envío -->
+                    <div class="pt-2 border-t border-slate-100">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="filter-free-shipping" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500 border-slate-300">
+                            <span class="text-xs font-semibold text-slate-700">Solo con Envío Gratis</span>
+                        </label>
+                    </div>
+
+                    <!-- Banner Invitación a Vender -->
+                    <div class="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 p-4 rounded-xl text-center">
+                        <div class="w-8 h-8 rounded-full bg-amber-400 text-slate-950 flex items-center justify-center mx-auto mb-2 font-bold">
+                            <i data-lucide="dollar-sign" class="w-4 h-4"></i>
+                        </div>
+                        <h4 class="text-xs font-extrabold text-amber-900">¿Quieres ganar dinero extra?</h4>
+                        <p class="text-[11px] text-amber-700 mt-1">Sube tus cosas usadas y véndelas en minutos.</p>
+                        <button onclick="app.openPublishModal()" class="mt-3 w-full bg-amber-500 hover:bg-amber-600 text-slate-950 text-xs font-black py-2 rounded-lg transition">
+                            ¡Publicar mi artículo!
+                        </button>
+                    </div>
+                </aside>
+
+                <!-- Columna de Productos (3 columnas de las 4) -->
+                <section class="lg:col-span-3">
+                    
+                    <!-- Barra de Ordenamiento y Cantidad de Resultados -->
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 bg-white p-3.5 rounded-2xl border border-slate-200/80 shadow-xs">
+                        <div class="text-xs font-semibold text-slate-500">
+                            Mostrando: <strong id="results-count" class="text-slate-900 font-extrabold">Cargando...</strong>
+                        </div>
+                        <div class="flex items-center gap-2 text-xs">
+                            <label for="sort-products-select" class="text-slate-500 font-semibold whitespace-nowrap">Ordenar por:</label>
+                            <select id="sort-products-select" class="bg-slate-50 border border-slate-200 rounded-xl px-3 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                                <option value="recent">Más recientes primero</option>
+                                <option value="price-low">Menor precio</option>
+                                <option value="price-high">Mayor precio</option>
+                                <option value="views">Más populares / visitados</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Grilla de Tarjetas de Productos -->
+                    <div id="products-grid" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5">
+                        <!-- Productos generados dinámicamente con JS -->
+                    </div>
+
+                    <!-- Estado Vacío cuando ningún producto coincide -->
+                    <div id="empty-results-state" class="hidden py-16 text-center bg-white rounded-3xl border border-slate-200 p-8">
+                        <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-4">
+                            <i data-lucide="package-search" class="w-8 h-8"></i>
+                        </div>
+                        <h3 class="text-base font-bold text-slate-800">No encontramos ningún producto</h3>
+                        <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                            Intenta cambiar los términos de búsqueda o prueba con otros filtros de categoría o precio.
+                        </p>
+                        <button onclick="app.setCategory('all'); document.getElementById('global-search-input').value=''; app.searchQuery=''; app.renderProducts();" class="mt-4 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition">
+                            Ver todos los productos
+                        </button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- ======================================================== -->
+    <!-- VISTA 2: PANEL DE MIS PUBLICACIONES ("MIS VENTAS") -->
+    <!-- ======================================================== -->
+    <section id="my-listings-view-section" class="hidden flex-1 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+            <div>
+                <h2 class="text-2xl font-black text-slate-900 flex items-center gap-2">
+                    <i data-lucide="tag" class="w-6 h-6 text-blue-600"></i>
+                    Mis Publicaciones en Venta
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">Controla tus artículos publicados, márcalos como vendidos o edita su información.</p>
+            </div>
+            <button onclick="app.openPublishModal()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs px-4 py-2.5 rounded-xl transition flex items-center gap-1.5 shadow-sm">
+                <i data-lucide="plus" class="w-4 h-4"></i> Publicar Otro Artículo
+            </button>
+        </div>
+
+        <!-- Lista de Publicaciones del Usuario -->
+        <div id="my-listings-container" class="space-y-4">
+            <!-- Renderizado dinámicamente -->
+        </div>
+
+        <!-- Estado Vacío -->
+        <div id="my-listings-empty" class="hidden py-16 text-center bg-white rounded-3xl border border-slate-200 p-8">
+            <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-600 mx-auto flex items-center justify-center mb-4">
+                <i data-lucide="store" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Aún no has publicado ningún producto</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                ¿Tienes un celular viejo, ropa, muebles o herramientas? ¡Súbelos y empieza a vender hoy mismo!
+            </p>
+            <button onclick="app.openPublishModal()" class="mt-4 px-5 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition">
+                ¡Publicar mi primer artículo!
+            </button>
+        </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- VISTA 3: MIS COMPRAS Y TICKETS -->
+    <!-- ======================================================== -->
+    <section id="my-orders-view-section" class="hidden flex-1 max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-10 w-full">
+        <div class="mb-6">
+            <h2 class="text-2xl font-black text-slate-900 flex items-center gap-2">
+                <i data-lucide="receipt" class="w-6 h-6 text-emerald-600"></i>
+                Mis Compras & Comprobantes
+            </h2>
+            <p class="text-xs text-slate-500 mt-0.5">Historial de órdenes generadas y comprobantes digitales descargables.</p>
+        </div>
+
+        <div id="my-orders-container" class="space-y-4">
+            <!-- Renderizado dinámicamente -->
+        </div>
+
+        <div id="my-orders-empty" class="hidden py-16 text-center bg-white rounded-3xl border border-slate-200 p-8">
+            <div class="w-16 h-16 rounded-full bg-slate-100 text-slate-400 mx-auto flex items-center justify-center mb-4">
+                <i data-lucide="shopping-bag" class="w-8 h-8"></i>
+            </div>
+            <h3 class="text-base font-bold text-slate-800">Aún no has realizado ninguna compra</h3>
+            <p class="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
+                Explora el catálogo para encontrar artículos con precios increíbles de vendedores confiables.
+            </p>
+            <button onclick="app.switchView('catalog')" class="mt-4 px-5 py-2.5 bg-blue-600 text-white text-xs font-bold rounded-xl hover:bg-blue-700 transition">
+                Explorar Artículos
+            </button>
+        </div>
+    </section>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 1: DETALLE COMPLETO DEL PRODUCTO -->
+    <!-- ======================================================== -->
+    <div id="product-detail-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <!-- Backdrop -->
+        <div class="modal-backdrop fixed inset-0 bg-slate-900/60" onclick="app.closeProductModal()"></div>
+        
+        <!-- Modal Window -->
+        <div class="modal-content relative bg-white w-full max-w-5xl rounded-3xl shadow-2xl overflow-hidden z-10 max-h-[90vh] flex flex-col">
+            <!-- Header Modal -->
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Ficha de Publicación</span>
+                <button onclick="app.closeProductModal()" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <!-- Cuerpo Scrolleable -->
+            <div id="product-detail-content" class="p-6 overflow-y-auto flex-1">
+                <!-- Inyectado por JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 2: FORMULARIO PUBLICAR ARTÍCULO ("VENDER") -->
+    <!-- ======================================================== -->
+    <div id="publish-product-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 sm:p-6 overflow-y-auto">
+        <div class="modal-backdrop fixed inset-0 bg-slate-900/60" onclick="app.closePublishModal()"></div>
+        
+        <div class="modal-content relative bg-white w-full max-w-2xl rounded-3xl shadow-2xl overflow-hidden z-10 max-h-[92vh] flex flex-col">
+            <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 bg-gradient-to-r from-blue-600 to-indigo-600 text-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="plus-circle" class="w-5 h-5 text-amber-300"></i>
+                    <h3 class="text-base font-extrabold">Publicar Artículo en Venta</h3>
+                </div>
+                <button onclick="app.closePublishModal()" class="w-8 h-8 rounded-full bg-white/20 hover:bg-white/30 text-white flex items-center justify-center transition">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="form-publish-product" onsubmit="app.savePublishedProduct(event)" class="p-6 overflow-y-auto flex-1 space-y-4">
+                
+                <!-- Título del Producto -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Título de la Publicación *</label>
+                    <input type="text" id="new-prod-title" required placeholder="Ej: PlayStation 5 con 2 controles y 3 juegos" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Categoría y Condición -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Categoría *</label>
+                        <select id="new-prod-category" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <!-- JS populate -->
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Condición / Estado *</label>
+                        <select id="new-prod-condition" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="nuevo">Nuevo Sellado</option>
+                            <option value="como-nuevo" selected>Como Nuevo (10/10)</option>
+                            <option value="usado-bueno">Usado - Buen Estado</option>
+                            <option value="usado-aceptable">Usado - Funcional</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Precio y Moneda -->
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Precio *</label>
+                        <div class="relative">
+                            <span class="absolute left-3.5 top-2.5 text-slate-400 font-bold text-xs">$</span>
+                            <input type="number" id="new-prod-price" required min="1" placeholder="Ej: 3500" class="w-full bg-slate-50 border border-slate-300 rounded-xl pl-8 pr-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500 font-bold">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Moneda</label>
+                        <select id="new-prod-currency" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                            <option value="MXN">MXN ($)</option>
+                            <option value="USD">USD ($)</option>
+                            <option value="EUR">EUR (€)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Zona de Fotos / Dropzone -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Fotos del Producto</label>
+                    <div id="publish-image-dropzone" class="dropzone border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-4 text-center cursor-pointer transition bg-slate-50/50">
+                        <input type="file" id="publish-file-input" multiple accept="image/*" class="hidden">
+                        <i data-lucide="image-plus" class="w-8 h-8 text-blue-500 mx-auto mb-1"></i>
+                        <p class="text-xs font-bold text-slate-700">Arrastra fotos aquí o haz clic para subir</p>
+                        <p class="text-[10px] text-slate-400 mt-0.5">JPG, PNG o WebP desde tu computadora o teléfono</p>
+                    </div>
+                    
+                    <!-- Previsualizaciones de fotos agregadas -->
+                    <div id="draft-images-container" class="grid grid-cols-4 sm:grid-cols-6 gap-2 mt-3">
+                        <!-- Miniaturas inyectadas con JS -->
+                    </div>
+                </div>
+
+                <!-- Ubicación -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Ubicación / Ciudad de Entrega *</label>
+                    <input type="text" id="new-prod-location" required placeholder="Ej: Ciudad de México, Benito Juárez o Plaza Satélite" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+
+                <!-- Datos del Vendedor -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tu Nombre o Negocio *</label>
+                        <input type="text" id="new-prod-seller-name" required placeholder="Ej: Andrea Gómez" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Tu WhatsApp para Contacto *</label>
+                        <input type="tel" id="new-prod-seller-phone" required placeholder="Ej: 5215512345678 (con código país)" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                    </div>
+                </div>
+
+                <!-- Descripción detallada -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Descripción y Detalles del Producto *</label>
+                    <textarea id="new-prod-desc" required rows="3" placeholder="Describe qué incluye, si tiene detalles estéticos o de uso, tiempo de uso, garantía y motivos de venta..." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <!-- Opciones adicionales -->
+                <div class="p-3 bg-slate-50 rounded-xl border border-slate-200 space-y-2">
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="new-prod-negotiable" checked class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        <span class="text-xs font-semibold text-slate-700">Acepto ofertas / precio negociable</span>
+                    </label>
+                    <label class="flex items-center gap-2 cursor-pointer">
+                        <input type="checkbox" id="new-prod-shipping" class="w-4 h-4 rounded text-blue-600 focus:ring-blue-500">
+                        <span class="text-xs font-semibold text-slate-700">Ofrezco envío gratis incluido en el precio</span>
+                    </label>
+                </div>
+
+                <!-- Botón Publicar -->
+                <div class="pt-2">
+                    <button type="submit" class="w-full bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-sm py-3.5 rounded-xl shadow-md transition-all flex items-center justify-center gap-2">
+                        <i data-lucide="check-circle" class="w-4 h-4"></i>
+                        ¡Publicar Artículo Gratis Ahora!
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 3: HACER UNA OFERTA AL VENDEDOR -->
+    <!-- ======================================================== -->
+    <div id="offer-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-backdrop fixed inset-0 bg-slate-900/60" onclick="app.closeOfferModal()"></div>
+        <div class="modal-content relative bg-white w-full max-w-md rounded-3xl shadow-2xl p-6 z-10">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <h3 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="tag" class="w-4 h-4 text-amber-500"></i>
+                    Hacer una Oferta
+                </h3>
+                <button onclick="app.closeOfferModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <div class="mb-4 bg-slate-50 p-3 rounded-xl border border-slate-100">
+                <p id="offer-modal-prod-title" class="text-xs font-bold text-slate-800 line-clamp-1"></p>
+                <p class="text-xs text-slate-500 mt-0.5">Precio de lista: <strong id="offer-modal-prod-price" class="text-slate-900"></strong></p>
+            </div>
+
+            <form onsubmit="app.submitOffer(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">¿Cuánto ofreces por el producto? ($)</label>
+                    <input type="number" id="offer-input-price" required min="1" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 font-extrabold focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 mb-1">Mensaje para el vendedor (opcional)</label>
+                    <textarea id="offer-input-message" rows="2" placeholder="Ej: Hola, cuento con el dinero en mano y puedo recogerlo hoy mismo en tu ubicación." class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-amber-500 hover:bg-amber-600 text-slate-950 font-black text-xs py-3 rounded-xl transition flex items-center justify-center gap-2">
+                    <i data-lucide="send" class="w-4 h-4"></i>
+                    Enviar Oferta por WhatsApp
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- DRAWER LATERAL: CARRITO DE COMPRAS -->
+    <!-- ======================================================== -->
+    <div id="cart-overlay" class="hidden fixed inset-0 bg-slate-900/60 z-50 backdrop-blur-xs transition-opacity" onclick="app.openCart(false)"></div>
+    <div id="cart-drawer" class="fixed top-0 right-0 bottom-0 w-full sm:w-[420px] bg-white z-50 shadow-2xl flex flex-col transform translate-x-full transition-transform duration-300 ease-in-out">
+        <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+            <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                <i data-lucide="shopping-cart" class="w-5 h-5 text-blue-600"></i>
+                Tu Carrito de Compras
+            </h3>
+            <button onclick="app.openCart(false)" class="w-8 h-8 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center transition">
+                <i data-lucide="x" class="w-4 h-4"></i>
+            </button>
+        </div>
+
+        <!-- Lista de Artículos -->
+        <div class="flex-1 overflow-y-auto p-5 space-y-3">
+            <div id="cart-items-container" class="space-y-3"></div>
+            
+            <div id="cart-empty-state" class="py-16 text-center">
+                <div class="w-16 h-16 rounded-full bg-blue-50 text-blue-500 mx-auto flex items-center justify-center mb-3">
+                    <i data-lucide="shopping-cart" class="w-8 h-8"></i>
+                </div>
+                <h4 class="text-sm font-bold text-slate-800">Tu carrito está vacío</h4>
+                <p class="text-xs text-slate-400 mt-1">Agrega productos desde el catálogo para comprarlos juntos.</p>
+            </div>
+        </div>
+
+        <!-- Footer del Carrito con Subtotales y Botón Checkout -->
+        <div class="p-5 border-t border-slate-100 bg-slate-50 space-y-3">
+            <div class="flex justify-between items-center text-xs text-slate-600">
+                <span>Subtotal:</span>
+                <span id="cart-subtotal" class="font-bold text-slate-800">$0 MXN</span>
+            </div>
+            <div class="flex justify-between items-center text-sm font-black text-slate-900 pt-2 border-t border-slate-200">
+                <span>Total Estimado:</span>
+                <span id="cart-total" class="text-blue-600 text-lg">$0 MXN</span>
+            </div>
+            <button id="cart-checkout-btn" onclick="app.openCheckoutModal()" disabled class="w-full bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white font-extrabold text-sm py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                <i data-lucide="check" class="w-4 h-4"></i>
+                Proceder al Checkout / Compra
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 4: CHECKOUT Y DATOS DE ENTREGA -->
+    <!-- ======================================================== -->
+    <div id="checkout-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-backdrop fixed inset-0 bg-slate-900/60" onclick="app.closeCheckoutModal()"></div>
+        <div class="modal-content relative bg-white w-full max-w-lg rounded-3xl shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="truck" class="w-5 h-5 text-blue-600"></i>
+                    Finalizar Compra
+                </h3>
+                <button onclick="app.closeCheckoutModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <!-- Resumen de artículos -->
+            <div class="mb-4 bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+                <p class="text-xs font-bold text-slate-500 uppercase tracking-wider mb-2">Artículos en esta orden:</p>
+                <div id="checkout-summary-list"></div>
+                <div class="flex justify-between items-center pt-2 mt-2 border-t border-slate-200 text-xs font-bold">
+                    <span>Total a Pagar:</span>
+                    <span id="checkout-final-total" class="text-sm font-black text-blue-600"></span>
+                </div>
+            </div>
+
+            <form onsubmit="app.completeCheckout(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Nombre Completo *</label>
+                    <input type="text" id="checkout-name" required placeholder="Ej: Mario Gómez" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Teléfono WhatsApp de Contacto *</label>
+                    <input type="tel" id="checkout-phone" required placeholder="Ej: 5512345678" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-1">Dirección de Entrega o Punto de Encuentro *</label>
+                    <textarea id="checkout-address" required rows="2" placeholder="Ej: Calle Reforma #123, Col. Juárez o Punto medio en Metro Insurgentes" class="w-full bg-slate-50 border border-slate-300 rounded-xl px-4 py-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"></textarea>
+                </div>
+
+                <!-- Método de Pago -->
+                <div>
+                    <label class="block text-xs font-bold text-slate-700 uppercase tracking-wider mb-2">Método de Pago Preferido *</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="paymentMethod" value="efectivo contra entrega" checked class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-xs font-bold text-slate-800">💵 Pago en efectivo al recibir / entrega personal</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="paymentMethod" value="transferencia bancaria SPEI" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-xs font-bold text-slate-800">📱 Transferencia Bancaria Directa (SPEI / CLABE)</span>
+                        </label>
+                        <label class="flex items-center gap-3 p-3 bg-slate-50 rounded-xl border border-slate-200 cursor-pointer">
+                            <input type="radio" name="paymentMethod" value="tarjeta simulada" class="w-4 h-4 text-blue-600 focus:ring-blue-500">
+                            <span class="text-xs font-bold text-slate-800">💳 Tarjeta de Crédito / Débito (En línea)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white font-extrabold text-sm py-3.5 rounded-xl shadow-md transition flex items-center justify-center gap-2">
+                    <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    Confirmar Compra y Generar Orden
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 5: TICKET DIGITAL / COMPROBANTE DE COMPRA -->
+    <!-- ======================================================== -->
+    <div id="receipt-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-backdrop fixed inset-0 bg-slate-900/60" onclick="app.closeReceiptModal()"></div>
+        <div class="modal-content relative bg-white w-full max-w-lg rounded-3xl shadow-2xl p-6 z-10 max-h-[90vh] overflow-y-auto text-center">
+            <div class="w-14 h-14 rounded-full bg-emerald-100 text-emerald-600 mx-auto flex items-center justify-center mb-3">
+                <i data-lucide="check" class="w-7 h-7"></i>
+            </div>
+            <h3 class="text-lg font-black text-slate-900">¡Compra Generada con Éxito!</h3>
+            <p class="text-xs text-slate-500 mt-1 mb-4">Se ha creado el comprobante para que acuerdes la entrega con el vendedor.</p>
+
+            <div id="receipt-details-container">
+                <!-- Inyectado por JS -->
+            </div>
+
+            <button onclick="app.closeReceiptModal()" class="mt-4 text-xs font-bold text-slate-500 hover:text-slate-800">
+                Cerrar comprobante
+            </button>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- MODAL 6: FAVORITOS -->
+    <!-- ======================================================== -->
+    <div id="favorites-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4">
+        <div class="modal-backdrop fixed inset-0 bg-slate-900/60" onclick="app.closeFavoritesModal()"></div>
+        <div class="modal-content relative bg-white w-full max-w-lg rounded-3xl shadow-2xl p-6 z-10 max-h-[85vh] flex flex-col">
+            <div class="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
+                <h3 class="text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <i data-lucide="heart" class="w-5 h-5 text-rose-500 fill-rose-500"></i>
+                    Tus Artículos Favoritos
+                </h3>
+                <button onclick="app.closeFavoritesModal()" class="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-600 flex items-center justify-center">
+                    <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                </button>
+            </div>
+
+            <div id="favorites-list-container" class="flex-1 overflow-y-auto space-y-3">
+                <!-- Inyectado con JS -->
+            </div>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- TOAST NOTIFICATION FLOTANTE -->
+    <!-- ======================================================== -->
+    <div id="global-toast" class="fixed bottom-6 inset-x-0 mx-auto max-w-md w-[90%] bg-slate-950 text-white p-4 rounded-2xl shadow-2xl z-50 flex items-center gap-3 transform translate-y-24 opacity-0 pointer-events-none transition-all duration-300 border border-slate-800">
+        <div id="toast-icon" class="flex-shrink-0"></div>
+        <div class="flex-1 min-w-0">
+            <h5 id="toast-title" class="text-xs font-bold text-white leading-none"></h5>
+            <p id="toast-message" class="text-[11px] text-slate-300 mt-1 leading-tight truncate"></p>
+        </div>
+    </div>
+
+    <!-- ======================================================== -->
+    <!-- FOOTER DEL MARKETPLACE -->
+    <!-- ======================================================== -->
+    <footer class="bg-white border-t border-slate-200 py-10 mt-16 text-slate-500 text-xs">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 md:grid-cols-4 gap-8">
+            <div class="space-y-3">
+                <div class="flex items-center gap-2">
+                    <div class="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black">
+                        <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+                    </div>
+                    <span class="text-base font-extrabold text-slate-900">Mercado<span class="text-blue-600">Ya</span></span>
+                </div>
+                <p class="text-slate-400 text-[11px] leading-relaxed">
+                    La plataforma web moderna donde compras y vendes artículos nuevos y usados de forma fácil, directa y sin comisiones abusivas.
+                </p>
+            </div>
+
+            <div>
+                <h5 class="font-bold text-slate-800 uppercase tracking-wider mb-3 text-[11px]">Para Compradores</h5>
+                <ul class="space-y-2 text-[11px]">
+                    <li><a href="javascript:void(0)" onclick="app.setCategory('tecnologia')" class="hover:text-blue-600 transition">Celulares & Tecnología</a></li>
+                    <li><a href="javascript:void(0)" onclick="app.setCategory('vehiculos')" class="hover:text-blue-600 transition">Bicicletas & Scooters</a></li>
+                    <li><a href="javascript:void(0)" onclick="app.setCategory('videojuegos')" class="hover:text-blue-600 transition">Consolas & Videojuegos</a></li>
+                    <li><a href="javascript:void(0)" onclick="app.openFavoritesModal()" class="hover:text-blue-600 transition">Lista de Favoritos</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h5 class="font-bold text-slate-800 uppercase tracking-wider mb-3 text-[11px]">Para Vendedores</h5>
+                <ul class="space-y-2 text-[11px]">
+                    <li><a href="javascript:void(0)" onclick="app.openPublishModal()" class="hover:text-blue-600 transition font-bold text-blue-600">¡Publicar un artículo gratis!</a></li>
+                    <li><a href="javascript:void(0)" onclick="app.switchView('my-listings')" class="hover:text-blue-600 transition">Panel de Mis Publicaciones</a></li>
+                    <li><a href="javascript:void(0)" onclick="app.switchView('my-orders')" class="hover:text-blue-600 transition">Control de Ventas y Compras</a></li>
+                </ul>
+            </div>
+
+            <div>
+                <h5 class="font-bold text-slate-800 uppercase tracking-wider mb-3 text-[11px]">Seguridad y Confianza</h5>
+                <p class="text-slate-400 text-[11px] leading-relaxed mb-3">
+                    Recomendamos concretar entregas personales en lugares públicos concurridos o acordar envíos asegurados.
+                </p>
+                <div class="flex items-center gap-2 text-emerald-600 font-bold text-[11px]">
+                    <i data-lucide="shield-check" class="w-4 h-4"></i>
+                    Plataforma Verificada
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 mt-8 border-t border-slate-100 flex flex-col sm:flex-row items-center justify-between text-[11px] text-slate-400 gap-2">
+            <p>© 2026 MercadoYa. Todos los derechos reservados.</p>
+            <p>Diseñado con HTML5, Tailwind CSS y JavaScript.</p>
+        </div>
+    </footer>
+
+    <!-- Scripts de la Aplicación -->
+    <script src="data.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>
